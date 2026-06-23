@@ -1,0 +1,160 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+public class SnakeGame extends JPanel implements ActionListener, KeyListener {
+
+    static final int TILE = 20;
+    static final int WIDTH = 40;
+    static final int HEIGHT = 30;
+
+    Timer timer;
+
+    LinkedList<Point> snake = new LinkedList<>();
+    Point food;
+
+    String direction = "RIGHT";
+    boolean running = true;
+
+    int score = 0;
+
+    public SnakeGame() {
+        setPreferredSize(new Dimension(WIDTH * TILE, HEIGHT * TILE));
+        setBackground(Color.BLACK);
+        setFocusable(true);
+        addKeyListener(this);
+
+        startGame();
+    }
+
+    public void startGame() {
+        snake.clear();
+
+        // start snake (like your Python center spawn)
+        snake.add(new Point(20, 15));
+        snake.add(new Point(19, 15));
+        snake.add(new Point(18, 15));
+
+        spawnFood();
+
+        timer = new Timer(100, this); // speed (like FPS movement)
+        timer.start();
+    }
+
+    public void spawnFood() {
+        Random r = new Random();
+        food = new Point(r.nextInt(WIDTH), r.nextInt(HEIGHT));
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (running) {
+            move();
+            checkCollisions();
+        }
+        repaint();
+    }
+
+    public void move() {
+        Point head = snake.getFirst();
+        Point newHead = new Point(head);
+
+        switch (direction) {
+            case "UP": newHead.y--; break;
+            case "DOWN": newHead.y++; break;
+            case "LEFT": newHead.x--; break;
+            case "RIGHT": newHead.x++; break;
+        }
+
+        snake.addFirst(newHead);
+
+        if (newHead.equals(food)) {
+            score += 10;
+            spawnFood();
+        } else {
+            snake.removeLast();
+        }
+    }
+
+    public void checkCollisions() {
+        Point head = snake.getFirst();
+
+        // wall collision
+        if (head.x < 0 || head.y < 0 || head.x >= WIDTH || head.y >= HEIGHT) {
+            gameOver();
+        }
+
+        // self collision
+        for (int i = 1; i < snake.size(); i++) {
+            if (head.equals(snake.get(i))) {
+                gameOver();
+                break;
+            }
+        }
+    }
+
+    public void gameOver() {
+        running = false;
+        timer.stop();
+        System.out.println("Game Over! Score: " + score);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+
+        // food
+        g.setColor(Color.RED);
+        g.fillRect(food.x * TILE, food.y * TILE, TILE, TILE);
+
+        // snake
+        for (int i = 0; i < snake.size(); i++) {
+            if (i == 0) g.setColor(Color.GREEN);
+            else g.setColor(new Color(0, 160, 80));
+
+            Point p = snake.get(i);
+            g.fillRect(p.x * TILE, p.y * TILE, TILE, TILE);
+        }
+
+        // score
+        g.setColor(Color.WHITE);
+        g.drawString("Score: " + score, 10, 20);
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        switch (e.getKeyCode()) {
+            case KeyEvent.VK_UP:
+            case KeyEvent.VK_W:
+                if (!direction.equals("DOWN")) direction = "UP";
+                break;
+            case KeyEvent.VK_DOWN:
+            case KeyEvent.VK_S:
+                if (!direction.equals("UP")) direction = "DOWN";
+                break;
+            case KeyEvent.VK_LEFT:
+            case KeyEvent.VK_A:
+                if (!direction.equals("RIGHT")) direction = "LEFT";
+                break;
+            case KeyEvent.VK_RIGHT:
+            case KeyEvent.VK_D:
+                if (!direction.equals("LEFT")) direction = "RIGHT";
+                break;
+        }
+    }
+
+    @Override public void keyReleased(KeyEvent e) {}
+    @Override public void keyTyped(KeyEvent e) {}
+
+    public static void main(String[] args) {
+        JFrame frame = new JFrame("Snake Game (Java)");
+        SnakeGame game = new SnakeGame();
+
+        frame.add(game);
+        frame.pack();
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+}
